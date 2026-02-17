@@ -70,11 +70,11 @@ oo.ox...ooo.oooo.ooo
 
 const double beaconValue = 0.3;
 const double knightValue = 0.3;
-const int w = 20;
-const int h = 17;
+const int width = 20;
+const int height = 17;
 const int iterations = 500;
 
-enum tileType {
+enum class tileType : std::uint8_t {
 	blocked,
 	normal,
 	beacon,
@@ -91,23 +91,24 @@ struct tile {
 	int y;
 };
 
-vector<tile> getAdjacent (tile center) {
+auto getAdjacent (tile center) -> vector<tile> {
 	vector<tile> result;
-	int x = center.x, y = center.y;
+	int x = center.x; // NOLINT
+	int y = center.y; // NOLINT
 	if(x > 0) {
 		if(y > 0) {
 			result.push_back({x-1, y-1});
 		}
-		if(y < h-1) {
+		if(y < height-1) {
 			result.push_back({x-1, y+1});
 		}
 		result.push_back({x-1, y});
 	}
-	if (x < w-1) {
+	if (x < width-1) {
 		if(y > 0) {
 			result.push_back({x+1, y-1});
 		}
-		if(y < h-1) {
+		if(y < height-1) {
 			result.push_back({x+1, y+1});
 		}
 		result.push_back({x+1, y});
@@ -115,119 +116,105 @@ vector<tile> getAdjacent (tile center) {
 	if(y > 0) {
 		result.push_back({x, y-1});
 	}
-	if(y < h-1) {
+	if(y < height-1) {
 		result.push_back({x, y+1});
 	}
 	return result;
 }
 
-vector<tile> getKnightable (tile center) {
+auto getKnightable (tile center) -> vector<tile> {
 	vector<tile> result;
-	int x = center.x, y = center.y;
+	int x = center.x; // NOLINT
+	int y = center.y; // NOLINT
 	if(x > 0 && y > 1) {
 		result.push_back({x-1, y-2});
 	}
 	if(x > 1 && y > 0) {
 		result.push_back({x-2, y-1});
 	}
-	if(x < w-1 && y > 1) {
+	if(x < width-1 && y > 1) {
 		result.push_back({x+1, y-2});
 	}
-	if(x < w-2 && y > 0) {
+	if(x < width-2 && y > 0) {
 		result.push_back({x+2, y-1});
 	}
-	if(x > 0 && y < h-2) {
+	if(x > 0 && y < height-2) {
 		result.push_back({x-1, y+2});
 	}
-	if(x > 1 && y < h-1) {
+	if(x > 1 && y < height-1) {
 		result.push_back({x-2, y+1});
 	}
-	if(x < w-1 && y < h-2) {
+	if(x < width-1 && y < height-2) {
 		result.push_back({x+1, y+2});
 	}
-	if(x < w-2 && y < h-1) {
+	if(x < width-2 && y < height-1) {
 		result.push_back({x+2, y+1});
 	}
 	return result;
 }
 
-double getNormalValue(tile target, const vector<vector<tileType> > config) {
+auto getNormalValue(tile target, const vector<vector<tileType> >& config) -> double {
 	double result = 1;
-	vector<tile> Bc = getAdjacent(target);
-	for(int i = 0; i < Bc.size(); i++) {
-		if(config[Bc[i].y][Bc[i].x] == beacon) {
+	vector<tile> beaconSpots = getAdjacent(target);
+	for(tile spot : beaconSpots) {
+		if(config[spot.y][spot.x] == tileType::beacon) {
 			result += beaconValue;
 		}
 	}
-	vector<tile> Kn = getKnightable(target);
-	for(int i = 0; i < Kn.size(); i++) {
-		if(config[Kn[i].y][Kn[i].x] == knight) {
+	vector<tile> knightSpots = getKnightable(target);
+	for(tile spot : knightSpots) {
+		if(config[spot.y][spot.x] == tileType::knight) {
 			result += knightValue;
 		}
 	}
 	return result;
 }
 
-double getBeaconValue(tile target, const vector<vector<tileType> > config) {
+auto getBeaconValue(tile target, const vector<vector<tileType> >& config) -> double {
 	double result = 0;
-	vector<tile> Bc = getAdjacent(target);
-	for(int i = 0; i < Bc.size(); i++) {
-		if(config[Bc[i].y][Bc[i].x] == normal) {
+	vector<tile> beaconCoverage = getAdjacent(target);
+	for(tile spot : beaconCoverage) {
+		if(config[spot.y][spot.x] == tileType::normal) {
 			result += beaconValue;
 		}
 	}
 	return result;
 }
 
-double getKnightValue(tile target, const vector<vector<tileType> > config) {
+auto getKnightValue(tile target, const vector<vector<tileType> >& config) -> double {
 	double result = 0;
-	vector<tile> Kn = getKnightable(target);
-	for(int i = 0; i < Kn.size(); i++) {
-		if(config[Kn[i].y][Kn[i].x] == normal) {
+	vector<tile> knightCoverage = getKnightable(target);
+	for(tile spot : knightCoverage) {
+		if(config[spot.y][spot.x] == tileType::normal) {
 			result += knightValue;
 		}
 	}
 	return result;
 }
 
-int main(int argc, char *argv[]) {
+auto main(int argc, char *argv[]) -> int {
 	
-	std::random_device rd;
-	std::mt19937 gen(rd());
+	std::random_device random;
+	std::mt19937 gen(random());
 	std::uniform_int_distribution<int> i_dis(0, 2);
 	std::uniform_real_distribution<double> d_dis(0.0, 1.0);
-	
-	/*string layout;
-	out << "width: ";
-	cin >> w;
-	cout << "height: ";
-	cin >> h;*/
-	/*cout << "layout: ";
-	cin >> layout;*/
 	
 	vector<vector<tileType> > tiles;
 	vector<tile> order;
 	
-	/*for(int i = 0; i < layout.size(); i++) {
-		if(layout[i] == '.' || layout[i] == 'x') {
-			tiles.push_back(blocked);
-		} else if(layout[i] == '0') {
-			tiles.push_back(normal);
-		}
-	}*/
 	int count = 0;
-	for(int y = 0; y < h; y++) {
+	for(int y = 0; y < height; y++) { // NOLINT
 		vector<tileType> row;
-		for(int x = 0; x < w; x++) {
-			char ch;
-			cin >> ch;
-			while(ch == '\n') {
-				cin >> ch;
+		for(int x = 0; x < width; x++) { // NOLINT
+			char curr; // NOLINT
+			cin >> curr;
+			while(curr == '\n') {
+				cin >> curr;
 			}
-			if(ch == '.' || ch == 'x') {
-				row.push_back(blocked);
-			} else if(ch == '0' || ch == 'o') {
-				row.push_back(normal);
+			if(curr == '.' || curr == 'x') {
+				row.push_back(tileType::blocked);
+			} else if(curr == '0' || curr == 'o') {
+				row.push_back(tileType::normal);
 				count++;
 			} else {
 				exit(1);
@@ -237,26 +224,26 @@ int main(int argc, char *argv[]) {
 		tiles.push_back(row);
 	}
 	
-	cout << count << " unblocked tiles exist." << endl;
+	cout << count << " unblocked tiles exist.\n";
 	
 	double bestScore = 0;
-	string bestConfig = "";
+	string bestConfig;
 	
 	for(int it = 0; it < iterations; it++) {	
 		vector<vector<tileType> > config = tiles;
 		// random starting configuration
-		for(int x = 0; x < w; x++) {
-			for(int y = 0; y < h; y++) {
-				if(config[y][x] == blocked) {
+		for(int x = 0; x < width; x++) { // NOLINT
+			for(int y = 0; y < height; y++) { // NOLINT
+				if(config[y][x] == tileType::blocked) {
 					continue;
 				}
 				int rng = i_dis(gen);
 				if(rng == 0) {
-					config[y][x] = normal;
+					config[y][x] = tileType::normal;
 				} else if(rng == 1) {
-					config[y][x] = beacon;
+					config[y][x] = tileType::beacon;
 				} else {
-					config[y][x] = knight;
+					config[y][x] = tileType::knight;
 				}
 			}
 		}
@@ -265,37 +252,37 @@ int main(int argc, char *argv[]) {
 		while(!done) {
 			done = true;
 			shuffle(order.begin(), order.end(), gen);
-			for(int i = 0; i < order.size(); i++) {
-				if(config[order[i].y][order[i].x] == blocked) {
+			for(tile spot : order) {
+				if(config[spot.y][spot.x] == tileType::blocked) {
 					continue;
 				}
-				double normalScore = getNormalValue(order[i], config);
-				double beaconScore = getBeaconValue(order[i], config);
-				double knightScore = getKnightValue(order[i], config);
+				double normalScore = getNormalValue(spot, config);
+				double beaconScore = getBeaconValue(spot, config);
+				double knightScore = getKnightValue(spot, config);
 				
 				if(normalScore >= beaconScore && normalScore >= knightScore) {
-					if(config[order[i].y][order[i].x] != normal) {
+					if(config[spot.y][spot.x] != tileType::normal) {
 						done = false;
 					}
-					config[order[i].y][order[i].x] = normal;
+					config[spot.y][spot.x] = tileType::normal;
 				} else if(beaconScore >= knightScore) {
-					if(config[order[i].y][order[i].x] != beacon) {
+					if(config[spot.y][spot.x] != tileType::beacon) {
 						done = false;
 					}
-					config[order[i].y][order[i].x] = beacon;
+					config[spot.y][spot.x] = tileType::beacon;
 				} else {
-					if(config[order[i].y][order[i].x] != knight) {
+					if(config[spot.y][spot.x] != tileType::knight) {
 						done = false;
 					}
-					config[order[i].y][order[i].x] = knight;
+					config[spot.y][spot.x] = tileType::knight;
 				}
 			}
 		}
 		// present results
 		double finalScore = 0;
-		for(int x = 0; x < w; x++) {
-			for(int y = 0; y < h; y++) {
-				if(config[y][x] == normal) {
+		for(int x = 0; x < width; x++) { // NOLINT
+			for(int y = 0; y < height; y++) { // NOLINT
+				if(config[y][x] == tileType::normal) {
 					finalScore += getNormalValue({x,y}, config);
 				}
 			}
@@ -303,31 +290,31 @@ int main(int argc, char *argv[]) {
 		if(finalScore > bestScore) {
 			bestScore = finalScore;
 			bestConfig = "";
-			cout << endl << "[" << it+1 << "] New best score: " << bestScore << endl;
-			for(int y = 0; y < h; y++) {
-				for(int x = 0; x < w; x++) {
-					if(config[y][x] == blocked) {
+			cout << "\n[" << it+1 << "] New best score: " << bestScore << "\n";
+			for(int y = 0; y < height; y++) { // NOLINT
+				for(int x = 0; x < width; x++) { // NOLINT
+					if(config[y][x] == tileType::blocked) {
 						cout << ".";
 						bestConfig += '.';
-					} else if(config[y][x] == normal) {
+					} else if(config[y][x] == tileType::normal) {
 						cout << "o";
 						bestConfig += 'o';
-					} else if(config[y][x] == beacon) {
+					} else if(config[y][x] == tileType::beacon) {
 						cout << "*";
 						bestConfig += '*';
-					} else if(config[y][x] == knight) {
+					} else if(config[y][x] == tileType::knight) {
 						cout << "N";
 						bestConfig += 'N';
 					}
 				}
-				cout << endl;
+				cout << "\n";
 				bestConfig += '\n';
 			}
-			cout << endl;
+			cout << "\n";
 		} else {
 			cout << "[" << it+1 << "] Score of " << 
-					finalScore << " is not an improvement." << endl;
+					finalScore << " is not an improvement.\n";
 		}
 	}
-	cout << "Final score: " << bestScore << endl << bestConfig << endl;
+	cout << "Final score: " << bestScore << "\n" << bestConfig << "\n";
 }
